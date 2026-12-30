@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Турецкие ароматы и вещи</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Golos+Text:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f6f8fb;--card:#fff;--ink:#1b2140;--blue:#17377a;--rose:#b8355e;--teal:#2a9d9a}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Golos Text",sans-serif}
+h1,h2,h3{font-family:"Cormorant Garamond",serif;line-height:1.1}
+header{background:var(--blue);color:#fff;text-align:center;padding:56px 20px 48px;border-bottom:8px double var(--teal)}
+h1{font-size:clamp(48px,12vw,88px)}
+main{max-width:1000px;margin:auto;padding:24px 16px}
+nav{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:28px}
+button,.btn{font:600 15px "Golos Text",sans-serif;border:2px solid var(--blue);background:none;color:var(--blue);border-radius:99px;padding:9px 18px;cursor:pointer;text-decoration:none;text-align:center}
+button:focus-visible,.btn:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+nav .on{background:var(--blue);color:#fff}
+#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:24px 14px}
+article{display:flex;flex-direction:column;text-align:center;gap:6px}
+.pic{aspect-ratio:3/4;border-radius:999px 999px 12px 12px;background:#f6dde5 center/cover;border:4px solid var(--card);outline:2px solid var(--teal);display:grid;place-items:center;font:700 64px "Cormorant Garamond",serif;color:var(--rose);margin-bottom:6px}
+h3{font-size:23px}
+article p{font-size:14px;flex:1}
+.price{font-weight:600;font-size:19px;color:var(--rose)}
+.order{background:var(--rose);border-color:var(--rose);color:#fff}
+dialog{margin:auto;border:0;border-radius:20px;padding:24px;width:min(90vw,340px);text-align:center;color:var(--ink)}
+dialog::backdrop{background:#1b2140aa}
+dialog .btn{display:block;margin-top:12px;color:#fff;border:0}
+footer{text-align:center;padding:32px 16px}
+</style>
+</head>
+<body>
+<header><h1 id="shop"></h1><p>Ароматы и вещи из Турции для женщин и мужчин</p></header>
+<main><nav id="filters" aria-label="Категории"></nav><div id="list"></div></main>
+<footer>Для заказа нажмите «Заказать» у товара.</footer>
+<dialog id="box">
+  <h2 id="item"></h2><p>Где вам удобно написать?</p>
+  <a class="btn" id="wa" target="_blank" rel="noopener" style="background:#137a45">WhatsApp</a>
+  <a class="btn" id="tg" target="_blank" rel="noopener" style="background:#1c7fb5">Telegram</a>
+  <form method="dialog" style="margin-top:14px"><button>Закрыть</button></form>
+</dialog>
+<script src="products.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const el = (tag, text, cls) => Object.assign(document.createElement(tag), {textContent: text || "", className: cls || ""});
+$("shop").textContent = document.title = SHOP.name;
+
+function order(p) {
+  const msg = encodeURIComponent(`Здравствуйте! Хочу заказать: ${p.name} — ${p.price} ${SHOP.currency}`);
+  $("item").textContent = p.name;
+  $("wa").href = `https://wa.me/${SHOP.whatsapp}?text=${msg}`;
+  $("tg").href = `https://t.me/${SHOP.telegram}?text=${msg}`;
+  $("box").showModal();
+}
+
+function show(filter) {
+  $("list").replaceChildren(...PRODUCTS
+    .filter(p => filter === "Все" || p.for === filter || p.type === filter)
+    .map(p => {
+      const card = el("article"), pic = el("div", p.photo ? "" : p.name[0], "pic");
+      if (p.photo) pic.style.backgroundImage = `url("${encodeURI(p.photo)}")`;
+      const btn = el("button", "Заказать", "order");
+      btn.onclick = () => order(p);
+      card.append(pic, el("h3", p.name), el("p", p.about), el("div", `${p.price} ${SHOP.currency}`, "price"), btn);
+      return card;
+    }));
+  for (const b of $("filters").children) b.classList.toggle("on", b.textContent === filter);
+}
+
+for (const f of new Set(["Все", ...PRODUCTS.map(p => p.for), ...PRODUCTS.map(p => p.type)])) {
+  const b = el("button", f);
+  b.onclick = () => show(f);
+  $("filters").append(b);
+}
+show("Все");
+</script>
+</body>
+</html>
