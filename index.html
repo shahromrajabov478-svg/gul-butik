@@ -28,10 +28,29 @@ dialog{margin:auto;border:0;border-radius:20px;padding:24px;width:min(90vw,340px
 dialog::backdrop{background:#1b2140aa}
 dialog .btn{display:block;margin-top:12px;color:#fff;border:0}
 footer{text-align:center;padding:32px 16px}
+body{background:linear-gradient(#08132e,#0f2b33) fixed;color:#fff}
+header{background:none;border:0;padding-top:64px}
+h1{color:#f4d58d;text-shadow:0 0 24px #f4d58d77}
+.sale{display:inline-block;margin-top:18px;padding:12px 24px;border-radius:99px;background:#c1273d;border:2px solid #f4d58d;font-weight:600;font-size:19px;animation:pulse 1.8s ease-in-out infinite}
+.lights{position:fixed;inset:0 0 auto;display:flex;justify-content:space-around;border-top:2px solid #47665a;z-index:2;pointer-events:none}
+.lights i{width:10px;height:15px;border-radius:50%;background:var(--c);box-shadow:0 0 12px 3px var(--c);animation:blink 1.6s infinite alternate}
+.snow{position:fixed;top:-20px;pointer-events:none;opacity:.7;animation:fall linear infinite;z-index:1}
+article{background:#ffffff12;border:1px solid #f4d58d55;border-radius:999px 999px 18px 18px;padding:8px 8px 14px;transition:transform .25s}
+article:hover{transform:translateY(-6px)}
+.pic{background:#fff;border:0;outline:2px solid #f4d58d;overflow:hidden}
+.pic img{width:100%;height:100%;object-fit:contain;padding:12% 6% 4%}
+.price{color:#f4d58d}.price s{color:#aab3c5;font-size:15px;margin-right:8px}
+nav button{color:#f4d58d;border-color:#f4d58d}nav .on{background:#f4d58d;color:#08132e}
+.order{background:#c1273d;border-color:#c1273d}
+@keyframes fall{to{transform:translate(40px,110vh) rotate(360deg)}}
+@keyframes blink{to{opacity:.3}}
+@keyframes pulse{50%{transform:scale(1.05)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.snow{display:none}}
 </style>
 </head>
 <body>
-<header><h1 id="shop"></h1><p>Ароматы и вещи из Турции для женщин и мужчин</p></header>
+<div class="lights" aria-hidden="true"></div>
+<header><h1 id="shop"></h1><p>С наступающим Новым годом! 🎄</p><div class="sale" id="sale"></div></header>
 <main><nav id="filters" aria-label="Категории"></nav><div id="list"></div></main>
 <footer>Для заказа нажмите «Заказать» у товара.</footer>
 <dialog id="box">
@@ -46,6 +65,21 @@ const $ = id => document.getElementById(id);
 const el = (tag, text, cls) => Object.assign(document.createElement(tag), {textContent: text || "", className: cls || ""});
 $("shop").textContent = document.title = SHOP.name;
 
+if (SHOP.discount) $("sale").textContent = `Новогодняя скидка ${SHOP.discount}%`;
+else $("sale").remove();
+
+const deco = (tag, cls, text) => { const e = el(tag, text, cls); e.setAttribute("aria-hidden", "true"); return e; };
+for (let i = 0; i < 16; i++) {
+  const bulb = document.createElement("i");
+  bulb.style.cssText = `--c:${["#ff5d6c","#f4d58d","#5ee6a8","#6cc4ff"][i % 4]};animation-delay:${i % 4 * .4}s`;
+  document.querySelector(".lights").append(bulb);
+}
+for (let i = 0; i < 35; i++) {
+  const s = deco("span", "snow", "❄");
+  s.style.cssText = `left:${Math.random()*100}vw;font-size:${8+Math.random()*14}px;animation-duration:${7+Math.random()*9}s;animation-delay:-${Math.random()*16}s`;
+  document.body.append(s);
+}
+
 function order(p) {
   const msg = encodeURIComponent(`Здравствуйте! Хочу заказать: ${p.name} — ${p.price} ${SHOP.currency}`);
   $("item").textContent = p.name;
@@ -56,19 +90,22 @@ function order(p) {
 
 function show(filter) {
   $("list").replaceChildren(...PRODUCTS
-    .filter(p => filter === "Все" || p.for === filter || p.type === filter)
+    .filter(p => filter === "Все" || p.for === filter || p.brand === filter)
     .map(p => {
       const card = el("article"), pic = el("div", p.photo ? "" : p.name[0], "pic");
-      if (p.photo) pic.style.backgroundImage = `url("${encodeURI(p.photo)}")`;
+      if (p.photo) pic.append(Object.assign(document.createElement("img"), {src: p.photo, alt: p.name}));
+      if (p.bg) pic.style.background = p.bg;
+      const price = el("div", "", "price");
+      price.append(`${p.price} ${SHOP.currency}`);
       const btn = el("button", "Заказать", "order");
       btn.onclick = () => order(p);
-      card.append(pic, el("h3", p.name), el("p", p.about), el("div", `${p.price} ${SHOP.currency}`, "price"), btn);
+      card.append(pic, el("h3", p.name), el("p", p.about), price, btn);
       return card;
     }));
   for (const b of $("filters").children) b.classList.toggle("on", b.textContent === filter);
 }
 
-for (const f of new Set(["Все", ...PRODUCTS.map(p => p.for), ...PRODUCTS.map(p => p.type)])) {
+for (const f of new Set(["Все", ...PRODUCTS.map(p => p.brand), ...PRODUCTS.map(p => p.for)])) {
   const b = el("button", f);
   b.onclick = () => show(f);
   $("filters").append(b);
